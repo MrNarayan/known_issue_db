@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if is_edit else 'New' }} Issue - Known Issue Database{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="fas fa-{{ 'edit' if is_edit else 'plus' }} me-2"></i>
+                        {{ 'Edit' if is_edit else 'Create New' }} Issue
+                    </h3>
+                </div>
+                <div class="card-body">
+                    {% if error %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST" action="{{ '/issue/' + issue.id|string if is_edit else '/issue/' }}">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label for="title" class="form-label">Title *</label>
+                                    <input type="text" class="form-control" id="title" name="title" 
+                                           value="{{ issue.title if issue else '' }}" 
+                                           required maxlength="200" placeholder="Brief description of the issue">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="category" class="form-label">Category *</label>
+                                    <select class="form-select" id="category" name="category" required>
+                                        <option value="">Select Category</option>
+                                        <option value="Bug" {{ 'selected' if issue and issue.category.value == 'Bug' else '' }}>Bug</option>
+                                        <option value="Feature" {{ 'selected' if issue and issue.category.value == 'Feature' else '' }}>Feature</option>
+                                        <option value="Documentation" {{ 'selected' if issue and issue.category.value == 'Documentation' else '' }}>Documentation</option>
+                                        <option value="Performance" {{ 'selected' if issue and issue.category.value == 'Performance' else '' }}>Performance</option>
+                                        <option value="Security" {{ 'selected' if issue and issue.category.value == 'Security' else '' }}>Security</option>
+                                        <option value="Other" {{ 'selected' if issue and issue.category.value == 'Other' else '' }}>Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="priority" class="form-label">Priority *</label>
+                                    <select class="form-select" id="priority" name="priority" required>
+                                        <option value="">Select Priority</option>
+                                        <option value="Low" {{ 'selected' if issue and issue.priority.value == 'Low' else '' }}>Low</option>
+                                        <option value="Medium" {{ 'selected' if issue and issue.priority.value == 'Medium' else '' }}>Medium</option>
+                                        <option value="High" {{ 'selected' if issue and issue.priority.value == 'High' else '' }}>High</option>
+                                        <option value="Critical" {{ 'selected' if issue and issue.priority.value == 'Critical' else '' }}>Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="status" class="form-label">Status *</label>
+                                    <select class="form-select" id="status" name="status" required>
+                                        <option value="">Select Status</option>
+                                        <option value="Open" {{ 'selected' if issue and issue.status.value == 'Open' else '' }}>Open</option>
+                                        <option value="In Progress" {{ 'selected' if issue and issue.status.value == 'In Progress' else '' }}>In Progress</option>
+                                        <option value="Resolved" {{ 'selected' if issue and issue.status.value == 'Resolved' else '' }}>Resolved</option>
+                                        <option value="Closed" {{ 'selected' if issue and issue.status.value == 'Closed' else '' }}>Closed</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description *</label>
+                            <textarea class="form-control" id="description" name="description" rows="5" 
+                                      required placeholder="Detailed description of the issue...">{{ issue.description if issue else '' }}</textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="tags" class="form-label">Tags</label>
+                            <input type="text" class="form-control" id="tags" name="tags" 
+                                   value="{{ issue.tags if issue else '' }}" 
+                                   placeholder="Comma-separated tags (e.g., frontend, database, api)">
+                            <div class="form-text">Use tags to categorize and make issues easier to find</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="resolution" class="form-label">Resolution</label>
+                            <textarea class="form-control" id="resolution" name="resolution" rows="3" 
+                                      placeholder="Solution, workaround, or resolution details...">{{ issue.resolution if issue else '' }}</textarea>
+                            <div class="form-text">Leave blank if the issue is not yet resolved</div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ '/issue/' + issue.id|string if issue else '/search' }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-{{ 'save' if is_edit else 'plus' }} me-1"></i>
+                                {{ 'Update' if is_edit else 'Create' }} Issue
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-resize textareas
+document.addEventListener('DOMContentLoaded', function() {
+    const textareas = document.querySelectorAll('textarea');
+    textareas.forEach(textarea => {
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+        });
+    });
+});
+</script>
+{% endblock %}

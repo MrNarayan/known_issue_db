@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Known Issue Database{% endblock %}
+
+{% block content %}
+<div class="search-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 text-center">
+                <h1 class="display-4 mb-4">
+                    <i class="fas fa-search me-3"></i>Find Known Issues
+                </h1>
+                <p class="lead mb-4">Search through our comprehensive database of known issues, bugs, and solutions</p>
+                
+                <form action="/search" method="GET" class="mb-4">
+                    <div class="input-group input-group-lg">
+                        <input type="text" class="form-control" name="query" placeholder="Search for issues, bugs, or solutions..." 
+                               value="{{ request.query_params.query or '' }}">
+                        <button class="btn btn-light" type="submit">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-bug fa-2x mb-2"></i>
+                            <h5>{{ stats.total if stats else 0 }}</h5>
+                            <small>Total Issues</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                            <h5>{{ stats.open if stats else 0 }}</h5>
+                            <small>Open Issues</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-check-circle fa-2x mb-2"></i>
+                            <h5>{{ stats.resolved if stats else 0 }}</h5>
+                            <small>Resolved</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="fas fa-tags fa-2x mb-2"></i>
+                            <h5>{{ stats.by_category|length if stats else 0 }}</h5>
+                            <small>Categories</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <h2 class="mb-4">
+                <i class="fas fa-clock me-2"></i>Recent Issues
+            </h2>
+            
+            {% if recent_issues %}
+                {% for issue in recent_issues %}
+                <div class="card issue-card mb-3 priority-{{ issue.priority.value.lower() }} status-{{ issue.status.value.lower().replace(' ', '-') }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h5 class="card-title mb-1">
+                                <a href="/issue/{{ issue.id }}" class="text-decoration-none">{{ issue.title }}</a>
+                            </h5>
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-{{ 'danger' if issue.priority.value == 'Critical' else 'warning' if issue.priority.value == 'High' else 'info' if issue.priority.value == 'Medium' else 'success' }}">
+                                    {{ issue.priority.value }}
+                                </span>
+                                <span class="badge bg-{{ 'warning' if issue.status.value == 'Open' else 'info' if issue.status.value == 'In Progress' else 'success' if issue.status.value == 'Resolved' else 'secondary' }}">
+                                    {{ issue.status.value }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <p class="card-text text-muted mb-2">{{ issue.description[:150] }}{% if issue.description|length > 150 %}...{% endif %}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-light text-dark">{{ issue.category.value }}</span>
+                                {% if issue.tags %}
+                                    {% for tag in issue.tags.split(',') %}
+                                        <span class="badge bg-outline-secondary">{{ tag.strip() }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>{{ issue.created_date.strftime('%Y-%m-%d') }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <div class="text-center mt-4">
+                    <a href="/search" class="btn btn-outline-primary">
+                        <i class="fas fa-search me-1"></i>View All Issues
+                    </a>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No issues found</h4>
+                    <p class="text-muted">Get started by adding your first issue to the database.</p>
+                    <a href="/issue/new" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Add First Issue
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    {% if stats %}
+                        <div class="mb-3">
+                            <h6>By Priority</h6>
+                            {% for priority, count in stats.by_priority.items() %}
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>{{ priority }}</span>
+                                    <span class="badge bg-secondary">{{ count }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>By Category</h6>
+                            {% for category, count in stats.by_category.items() %}
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span>{{ category }}</span>
+                                    <span class="badge bg-secondary">{{ count }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No data available</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="/issue/new" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>New Issue
+                        </a>
+                        <a href="/search" class="btn btn-outline-secondary">
+                            <i class="fas fa-search me-1"></i>Advanced Search
+                        </a>
+                        <a href="/stats" class="btn btn-outline-info">
+                            <i class="fas fa-chart-bar me-1"></i>View Statistics
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
