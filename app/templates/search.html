@@ -11,11 +11,11 @@
                     <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filters</h5>
                 </div>
                 <div class="card-body">
-                    <form method="GET" action="/search">
+                    <form method="GET" action="/search" id="searchForm">
                         <div class="mb-3">
                             <label for="query" class="form-label">Search Query</label>
                             <input type="text" class="form-control" id="query" name="query" 
-                                   value="{{ request.query_params.query or '' }}" 
+                                   value="{{ query_params.query or '' }}" 
                                    placeholder="Keywords...">
                         </div>
                         
@@ -23,12 +23,12 @@
                             <label for="category" class="form-label">Category</label>
                             <select class="form-select" id="category" name="category">
                                 <option value="">All Categories</option>
-                                <option value="Bug" {{ 'selected' if request.query_params.category == 'Bug' }}>Bug</option>
-                                <option value="Feature" {{ 'selected' if request.query_params.category == 'Feature' }}>Feature</option>
-                                <option value="Documentation" {{ 'selected' if request.query_params.category == 'Documentation' }}>Documentation</option>
-                                <option value="Performance" {{ 'selected' if request.query_params.category == 'Performance' }}>Performance</option>
-                                <option value="Security" {{ 'selected' if request.query_params.category == 'Security' }}>Security</option>
-                                <option value="Other" {{ 'selected' if request.query_params.category == 'Other' }}>Other</option>
+                                <option value="Bug" {{ 'selected' if query_params.category == 'Bug' }}>Bug</option>
+                                <option value="Feature" {{ 'selected' if query_params.category == 'Feature' }}>Feature</option>
+                                <option value="Documentation" {{ 'selected' if query_params.category == 'Documentation' }}>Documentation</option>
+                                <option value="Performance" {{ 'selected' if query_params.category == 'Performance' }}>Performance</option>
+                                <option value="Security" {{ 'selected' if query_params.category == 'Security' }}>Security</option>
+                                <option value="Other" {{ 'selected' if query_params.category == 'Other' }}>Other</option>
                             </select>
                         </div>
                         
@@ -36,10 +36,10 @@
                             <label for="priority" class="form-label">Priority</label>
                             <select class="form-select" id="priority" name="priority">
                                 <option value="">All Priorities</option>
-                                <option value="Low" {{ 'selected' if request.query_params.priority == 'Low' }}>Low</option>
-                                <option value="Medium" {{ 'selected' if request.query_params.priority == 'Medium' }}>Medium</option>
-                                <option value="High" {{ 'selected' if request.query_params.priority == 'High' }}>High</option>
-                                <option value="Critical" {{ 'selected' if request.query_params.priority == 'Critical' }}>Critical</option>
+                                <option value="Low" {{ 'selected' if query_params.priority == 'Low' }}>Low</option>
+                                <option value="Medium" {{ 'selected' if query_params.priority == 'Medium' }}>Medium</option>
+                                <option value="High" {{ 'selected' if query_params.priority == 'High' }}>High</option>
+                                <option value="Critical" {{ 'selected' if query_params.priority == 'Critical' }}>Critical</option>
                             </select>
                         </div>
                         
@@ -47,17 +47,17 @@
                             <label for="status" class="form-label">Status</label>
                             <select class="form-select" id="status" name="status">
                                 <option value="">All Statuses</option>
-                                <option value="Open" {{ 'selected' if request.query_params.status == 'Open' }}>Open</option>
-                                <option value="In Progress" {{ 'selected' if request.query_params.status == 'In Progress' }}>In Progress</option>
-                                <option value="Resolved" {{ 'selected' if request.query_params.status == 'Resolved' }}>Resolved</option>
-                                <option value="Closed" {{ 'selected' if request.query_params.status == 'Closed' }}>Closed</option>
+                                <option value="Open" {{ 'selected' if query_params.status == 'Open' }}>Open</option>
+                                <option value="In Progress" {{ 'selected' if query_params.status == 'In Progress' }}>In Progress</option>
+                                <option value="Resolved" {{ 'selected' if query_params.status == 'Resolved' }}>Resolved</option>
+                                <option value="Closed" {{ 'selected' if query_params.status == 'Closed' }}>Closed</option>
                             </select>
                         </div>
                         
                         <div class="mb-3">
                             <label for="tags" class="form-label">Tags</label>
                             <input type="text" class="form-control" id="tags" name="tags" 
-                                   value="{{ request.query_params.tags or '' }}" 
+                                   value="{{ query_params.tags or '' }}" 
                                    placeholder="Comma-separated tags...">
                         </div>
                         
@@ -85,14 +85,14 @@
                 </div>
             </div>
             
-            {% if search_result %}
+            {% if search_result and search_result.total is defined %}
                 <div class="alert alert-info">
                     <i class="fas fa-info-circle me-2"></i>
                     Found {{ search_result.total }} issue(s) 
-                    {% if request.query_params.query %}matching "{{ request.query_params.query }}"{% endif %}
+                    {% if query_params.query %}matching "{{ query_params.query }}"{% endif %}
                 </div>
                 
-                {% if search_result.issues %}
+                {% if search_result.issues and search_result.issues|length > 0 %}
                     {% for issue in search_result.issues %}
                     <div class="card issue-card mb-3 priority-{{ issue.priority.value.lower() }} status-{{ issue.status.value.lower().replace(' ', '-') }}">
                         <div class="card-body">
@@ -135,12 +135,12 @@
                     {% endfor %}
                     
                     <!-- Pagination -->
-                    {% if search_result.pages > 1 %}
+                    {% if search_result.pages and search_result.pages > 1 %}
                     <nav aria-label="Search results pagination">
                         <ul class="pagination justify-content-center">
                             {% if search_result.page > 1 %}
                                 <li class="page-item">
-                                    <a class="page-link" href="?{{ request.query_params|urlencode(page=search_result.page-1) }}">
+                                    <a class="page-link" href="?{{ query_params|build_query(page=search_result.page-1) }}">
                                         <i class="fas fa-chevron-left"></i> Previous
                                     </a>
                                 </li>
@@ -153,7 +153,7 @@
                                     </li>
                                 {% elif page_num <= 3 or page_num > search_result.pages - 3 or (page_num >= search_result.page - 1 and page_num <= search_result.page + 1) %}
                                     <li class="page-item">
-                                        <a class="page-link" href="?{{ request.query_params|urlencode(page=page_num) }}">{{ page_num }}</a>
+                                        <a class="page-link" href="?{{ query_params|build_query(page=page_num) }}">{{ page_num }}</a>
                                     </li>
                                 {% elif page_num == 4 and search_result.page > 5 %}
                                     <li class="page-item disabled">
@@ -168,7 +168,7 @@
                             
                             {% if search_result.page < search_result.pages %}
                                 <li class="page-item">
-                                    <a class="page-link" href="?{{ request.query_params|urlencode(page=search_result.page+1) }}">
+                                    <a class="page-link" href="?{{ query_params|build_query(page=search_result.page+1) }}">
                                         Next <i class="fas fa-chevron-right"></i>
                                     </a>
                                 </li>
@@ -197,4 +197,34 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchForm = document.getElementById('searchForm');
+    
+    searchForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Get form data
+        const formData = new FormData(searchForm);
+        const params = new URLSearchParams();
+        
+        // Only add non-empty parameters
+        for (let [key, value] of formData.entries()) {
+            if (value && value.trim() !== '') {
+                params.append(key, value.trim());
+            }
+        }
+        
+        // Build the URL
+        const baseUrl = searchForm.action;
+        const queryString = params.toString();
+        const finalUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+        
+        // Navigate to the filtered URL
+        window.location.href = finalUrl;
+    });
+});
+</script>
+
 {% endblock %}

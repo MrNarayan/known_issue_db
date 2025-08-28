@@ -4,16 +4,29 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from typing import Optional
-import os
 
-from . import crud, models, schemas, database
-from .database import get_db, create_tables
+from app import crud, schemas
+from app.database import get_db, create_tables
 
 # Create FastAPI app
 app = FastAPI(title="Known Issue Database", version="1.0.0")
 
 # Setup templates
 templates = Jinja2Templates(directory="app/templates")
+
+# Custom Jinja2 filters
+def build_query_params(params: dict, **kwargs) -> str:
+    """Build query string from parameters"""
+    new_params = params.copy()
+    new_params.update(kwargs)
+    # Remove None and empty values
+    new_params = {k: v for k, v in new_params.items() if v is not None and v != ""}
+    if not new_params:
+        return ""
+    return "&".join([f"{k}={v}" for k, v in new_params.items()])
+
+# Add custom filter to templates
+templates.env.filters["build_query"] = build_query_params
 
 # Create database tables on startup
 @app.on_event("startup")
@@ -33,10 +46,14 @@ async def index(request: Request, db: Session = Depends(get_db)):
         # Get statistics
         stats = crud.get_issue_stats(db)
         
+        # Get query parameters for search form
+        query_params = request.query_params
+        
         return templates.TemplateResponse("index.html", {
             "request": request,
             "recent_issues": recent_issues,
-            "stats": stats
+            "stats": stats,
+            "query_params": query_params
         })
     except Exception as e:
         # Handle errors gracefully
@@ -60,13 +77,13 @@ async def search_page(
 ):
     """Search page with filters and results"""
     try:
-        # Build search parameters
+        # Build search parameters (filter out empty strings)
         search_params = schemas.IssueSearch(
-            query=query,
-            category=category,
-            priority=priority,
-            status=status,
-            tags=tags,
+            query=query.strip() if query and query.strip() else None,
+            category=category.strip() if category and category.strip() else None,
+            priority=priority.strip() if priority and priority.strip() else None,
+            status=status.strip() if status and status.strip() else None,
+            tags=tags.strip() if tags and tags.strip() else None,
             page=page,
             limit=10
         )
@@ -74,9 +91,25 @@ async def search_page(
         # Perform search
         search_result = crud.search_issues(db, search_params)
         
+        # Create query params dict for template (filter out empty values)
+        query_params = {}
+        if query:
+            query_params["query"] = query
+        if category:
+            query_params["category"] = category
+        if priority:
+            query_params["priority"] = priority
+        if status:
+            query_params["status"] = status
+        if tags:
+            query_params["tags"] = tags
+        if page and page > 1:
+            query_params["page"] = page
+        
         return templates.TemplateResponse("search.html", {
             "request": request,
-            "search_result": search_result
+            "search_result": search_result,
+            "query_params": query_params
         })
     except Exception as e:
         # Handle errors gracefully

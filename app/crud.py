@@ -18,48 +18,85 @@ def get_issues(db: Session, skip: int = 0, limit: int = 100) -> List[models.Issu
     return db.query(models.Issue).offset(skip).limit(limit).all()
 
 def search_issues(db: Session, search_params: schemas.IssueSearch) -> schemas.SearchResult:
-    query = db.query(models.Issue)
-    
-    # Apply search filters
-    if search_params.query:
-        search_term = f"%{search_params.query}%"
-        query = query.filter(
-            or_(
-                models.Issue.title.ilike(search_term),
-                models.Issue.description.ilike(search_term),
-                models.Issue.tags.ilike(search_term)
+    try:
+        query = db.query(models.Issue)
+        
+        # Apply search filters
+        if search_params.query:
+            search_term = f"%{search_params.query}%"
+            query = query.filter(
+                or_(
+                    models.Issue.title.ilike(search_term),
+                    models.Issue.description.ilike(search_term),
+                    models.Issue.tags.ilike(search_term)
+                )
             )
+        
+        if search_params.category:
+            # Handle both string and enum values
+            if isinstance(search_params.category, str):
+                if search_params.category.strip():
+                    try:
+                        category_enum = models.Category(search_params.category)
+                        query = query.filter(models.Issue.category == category_enum)
+                    except ValueError:
+                        # If invalid category, skip this filter
+                        pass
+            else:
+                # Already an enum
+                query = query.filter(models.Issue.category == search_params.category)
+        
+        if search_params.priority:
+            # Handle both string and enum values
+            if isinstance(search_params.priority, str):
+                if search_params.priority.strip():
+                    try:
+                        priority_enum = models.Priority(search_params.priority)
+                        query = query.filter(models.Issue.priority == priority_enum)
+                    except ValueError:
+                        # If invalid priority, skip this filter
+                        pass
+            else:
+                # Already an enum
+                query = query.filter(models.Issue.priority == search_params.priority)
+        
+        if search_params.status:
+            # Handle both string and enum values
+            if isinstance(search_params.status, str):
+                if search_params.status.strip():
+                    try:
+                        status_enum = models.Status(search_params.status)
+                        query = query.filter(models.Issue.status == status_enum)
+                    except ValueError:
+                        # If invalid status, skip this filter
+                        pass
+            else:
+                # Already an enum
+                query = query.filter(models.Issue.status == search_params.status)
+        
+        if search_params.tags:
+            query = query.filter(models.Issue.tags.ilike(f"%{search_params.tags}%"))
+        
+        # Get total count
+        total = query.count()
+        
+        # Apply pagination
+        offset = (search_params.page - 1) * search_params.limit
+        issues = query.offset(offset).limit(search_params.limit).all()
+        
+        # Calculate pagination info
+        pages = math.ceil(total / search_params.limit)
+        
+        return schemas.SearchResult(
+            issues=issues,
+            total=total,
+            page=search_params.page,
+            limit=search_params.limit,
+            pages=pages
         )
-    
-    if search_params.category:
-        query = query.filter(models.Issue.category == search_params.category)
-    
-    if search_params.priority:
-        query = query.filter(models.Issue.priority == search_params.priority)
-    
-    if search_params.status:
-        query = query.filter(models.Issue.status == search_params.status)
-    
-    if search_params.tags:
-        query = query.filter(models.Issue.tags.ilike(f"%{search_params.tags}%"))
-    
-    # Get total count
-    total = query.count()
-    
-    # Apply pagination
-    offset = (search_params.page - 1) * search_params.limit
-    issues = query.offset(offset).limit(search_params.limit).all()
-    
-    # Calculate pagination info
-    pages = math.ceil(total / search_params.limit)
-    
-    return schemas.SearchResult(
-        issues=issues,
-        total=total,
-        page=search_params.page,
-        limit=search_params.limit,
-        pages=pages
-    )
+    except Exception as e:
+        # Handle errors gracefully
+        raise
 
 def update_issue(db: Session, issue_id: int, issue_update: schemas.IssueUpdate) -> Optional[models.Issue]:
     db_issue = get_issue(db, issue_id)

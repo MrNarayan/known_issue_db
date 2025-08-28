@@ -12,10 +12,10 @@
                 </h1>
                 <p class="lead mb-4">Search through our comprehensive database of known issues, bugs, and solutions</p>
                 
-                <form action="/search" method="GET" class="mb-4">
+                <form action="/search" method="GET" class="mb-4" id="homeSearchForm">
                     <div class="input-group input-group-lg">
                         <input type="text" class="form-control" name="query" placeholder="Search for issues, bugs, or solutions..." 
-                               value="{{ request.query_params.query or '' }}">
+                               value="{{ query_params.query or '' }}">
                         <button class="btn btn-light" type="submit">
                             <i class="fas fa-search"></i> Search
                         </button>
@@ -171,4 +171,34 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const homeSearchForm = document.getElementById('homeSearchForm');
+    
+    homeSearchForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Get form data
+        const formData = new FormData(homeSearchForm);
+        const params = new URLSearchParams();
+        
+        // Only add non-empty parameters
+        for (let [key, value] of formData.entries()) {
+            if (value && value.trim() !== '') {
+                params.append(key, value.trim());
+            }
+        }
+        
+        // Build the URL
+        const baseUrl = homeSearchForm.action;
+        const queryString = params.toString();
+        const finalUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+        
+        // Navigate to the filtered URL
+        window.location.href = finalUrl;
+    });
+});
+</script>
+
 {% endblock %}

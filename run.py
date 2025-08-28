@@ -5,9 +5,9 @@ Known Issue Database - Application Runner
 This script starts the FastAPI application server.
 """
 
-import uvicorn
 import os
 import sys
+from app.main import app
 
 # Add the app directory to the Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'app'))
@@ -21,10 +21,5 @@ if __name__ == "__main__":
     print("\nPress Ctrl+C to stop the server\n")
     
     # Start the server
-    uvicorn.run(
-        "app.main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=True,  # Enable auto-reload during development
-        log_level="info"
-    )
+    import uvicorn
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True)
